@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Say It Out Loud — Spanish Pronunciation Trainer</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bitter:wght@500;700;900&family=Inter:wght@400;500;600;700&display=swap');
+*{box-sizing:border-box}
+body{font-family:'Inter',sans-serif;max-width:560px;margin:0 auto;padding:28px 18px 60px;color:#25231F;background:#FFF}
+.eyebrow{font-size:11px;letter-spacing:.18em;font-weight:600;color:#B4552D}
+h1{font-family:'Bitter',serif;font-weight:900;font-size:34px;margin:6px 0 22px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tab{border:1.5px solid #D8D2C8;background:transparent;border-radius:999px;padding:7px 14px;font-size:13.5px;font-weight:600;cursor:pointer;color:#5A554C;font-family:inherit}
+.tab.active{background:#25231F;color:#FFF;border-color:#25231F}
+.tip{font-size:13.5px;color:#5A554C;line-height:1.5;margin-bottom:16px}
+.tip b{color:#25231F;margin-right:6px}
+.card{border:1.5px solid #E4DED4;border-radius:16px;padding:26px 20px;background:#FDFCFA;box-shadow:0 2px 10px rgba(37,35,31,.05)}
+.sentence{font-family:'Bitter',serif;font-size:26px;font-weight:700;line-height:1.55;display:flex;flex-wrap:wrap;gap:4px 8px;margin-bottom:8px}
+.word{padding:1px 5px;border-radius:6px;transition:background .15s}
+.word.clickable{cursor:pointer;border-bottom:1.5px dotted currentColor}
+.w-exact{background:#DCEFDB;color:#2C5E2E}
+.w-close{background:#FBEFD3;color:#7A5A12}
+.w-miss{background:#F7DAD3;color:#8C2F1B;text-decoration:underline wavy}
+.w-current{outline:2px solid #B4552D;outline-offset:1px}
+.tapHint{font-size:12px;color:#98917F;margin-bottom:14px;display:none}
+.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.ghost{border:1.5px solid #D8D2C8;background:#FFF;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
+.mic{border:none;background:#B4552D;color:#FFF;border-radius:10px;padding:12px 20px;font-size:15px;font-weight:700;cursor:pointer;flex:1;min-width:150px;font-family:inherit}
+.mic.live{background:#8C2F1B;animation:pulse 1.4s infinite}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.03);opacity:.75}}
+.voiceRow{margin-top:14px;display:flex;align-items:center;gap:8px;font-size:12.5px;color:#5A554C}
+.voiceRow select{flex:1;font-family:inherit;font-size:13px;padding:7px 8px;border:1.5px solid #D8D2C8;border-radius:8px;background:#FFF;color:#25231F;max-width:100%}
+.toggleRow{margin-top:10px;display:flex;align-items:center;gap:8px;font-size:13px;color:#5A554C}
+.warn{margin-top:12px;background:#FBEFD3;color:#7A5A12;border-radius:10px;padding:10px 14px;font-size:13.5px}
+.result{margin-top:16px;border:1.5px solid #E4DED4;border-radius:16px;padding:18px 20px;background:#FFF;display:none}
+.scoreRow{display:flex;gap:18px;align-items:center}
+.scoreBig{font-family:'Bitter',serif;font-size:44px;font-weight:900;line-height:1}
+.scoreBig span{font-size:20px;font-weight:700}
+.heard{font-size:14.5px;line-height:1.45;font-style:italic;color:#3B382F}
+.heardLabel{font-size:10.5px;letter-spacing:.14em;font-weight:700;color:#98917F;font-style:normal;margin-bottom:2px}
+.perfect{margin-top:12px;font-weight:700;color:#2C5E2E;font-size:15px}
+.coach{margin:14px 0 0;padding-left:18px}
+.coach li{font-size:14px;line-height:1.55;margin-bottom:8px}
+.afterRow{display:flex;gap:10px;margin-top:16px}
+.next{border:none;background:#25231F;color:#FFF;border-radius:10px;padding:10px 18px;font-size:14px;font-weight:700;cursor:pointer;margin-left:auto;font-family:inherit}
+footer{margin-top:18px;font-size:12.5px;color:#98917F;text-align:center}
+button:focus-visible,select:focus-visible{outline:3px solid #B4552D;outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="eyebrow">SPANISH PRONUNCIATION TRAINER</div>
+<h1>Say it out loud.</h1>
+<div class="tabs" id="tabs"></div>
+<div class="tip" id="tip"></div>
+<div class="card">
+  <div class="sentence" id="sentence"></div>
+  <div class="tapHint" id="tapHint">Tap any red or yellow word to hear it slowly.</div>
+  <div class="controls">
+    <button class="ghost" onclick="speakSentence(false)">&#9654; Listen</button>
+    <button class="ghost" onclick="speakSentence(true)">&#128034; Slow</button>
+    <button class="mic" id="micBtn" onclick="toggleMic()">&#127908; Speak</button>
+  </div>
+  <div class="voiceRow">
+    <span>Voice:</span>
+    <select id="voiceSel" onchange="setVoice(this.value)"></select>
+  </div>
+  <div class="toggleRow">
+    <input type="checkbox" id="beepToggle" checked>
+    <label for="beepToggle">Live mode: beep the moment a word sounds wrong</label>
+  </div>
+</div>
+<div class="warn" id="warn" style="display:none"></div>
+<div class="result" id="result">
+  <div class="scoreRow">
+    <div class="scoreBig" id="scoreBig"></div>
+    <div class="heard"><div class="heardLabel">WHAT I HEARD</div><span id="heardText"></span></div>
+  </div>
+  <div class="perfect" id="perfect" style="display:none">Perfect! Every word landed.</div>
+  <ul class="coach" id="coach"></ul>
+  <div class="afterRow">
+    <button class="ghost" onclick="toggleMic()">&#8634; Try again</button>
+    <button class="next" onclick="next()">New sentence &#8594;</button>
+  </div>
+</div>
+<footer id="foot"></footer>
+
+<script>
+// ============ UNLIMITED SENTENCE GENERATOR ============
+// Slot-based templates with gender-safe word banks. Random combinations
+// give thousands of unique, grammatical sentences per drill.
+const R=a=>a[Math.floor(Math.random()*a.length)];
+const GEN={
+ basics:()=>R([
+  ()=>`Me llamo ${R(["Ahmed","Omar","Karim","Laila","Nadia"])} y vivo en ${R(["Alejandr\u00eda","Madrid","una casa bonita","la ciudad","el centro"])}.`,
+  ()=>`Quiero ${R(["un caf\u00e9 con leche","un vaso de agua","una sopa caliente","un pan con queso","un helado de fresa"])}, por favor.`,
+  ()=>`${R(["Hoy","Ahora","Esta tarde","Esta noche"])} voy a ${R(["la casa","la playa","la escuela","la tienda","la oficina"])}.`,
+  ()=>`Mi ${R(["amigo","hermano","padre","primo"])} come ${R(["pan","queso","pescado","arroz","fruta"])} todos los d\u00edas.`,
+ ])(),
+ jota:()=>R([
+  ()=>`${R(["El joven","Mi jefe","Jorge","Julia"])} trabaja en ${R(["el jard\u00edn","junio","Jap\u00f3n","la granja","el garaje"])}.`,
+  ()=>`${R(["La gente","Mi hija","El viejo","Juan"])} juega ${R(["los jueves","en julio","junto al lago","bajo el sol"])}.`,
+  ()=>`El ${R(["jam\u00f3n","jugo","juego","dibujo","reloj"])} ${R(["es muy caro","est\u00e1 aqu\u00ed","me gusta mucho","es de Jorge"])}.`,
+  ()=>`${R(["Jam\u00e1s","Generalmente","Hoy"])} ${R(["dejo","escojo","elijo","manejo"])} ${R(["el trabajo","las tijeras","la caja roja","el equipaje"])}.`,
+ ])(),
+ erre:()=>R([
+  ()=>`El ${R(["perro","zorro","burro","gorri\u00f3n"])} ${R(["corre","recorre el barrio","ronca","arrastra la correa"])} ${R(["r\u00e1pido","por la tierra","en la sierra","hacia el cerro"])}.`,
+  ()=>`${R(["Roberto","Rosa","Ram\u00f3n","Ra\u00fal"])} ${R(["cierra la puerta","arregla el carro","recoge la ropa","corre por la carretera"])}.`,
+  ()=>`El ${R(["ferrocarril","carro rojo","terrible perro","arroz con verduras"])} ${R(["llega r\u00e1pido","est\u00e1 en la torre","recorre el territorio","es de la rana"])}.`,
+ ])(),
+ enye:()=>R([
+  ()=>`${R(["La ni\u00f1a peque\u00f1a","El ni\u00f1o","La se\u00f1ora","El se\u00f1or"])} ${R(["llora","llega","llama","lleva la llave"])} ${R(["en la ma\u00f1ana","ma\u00f1ana","cada a\u00f1o","en oto\u00f1o"])}.`,
+  ()=>`Me llamo as\u00ed desde hace ${R(["a\u00f1os","muchos a\u00f1os","veinte a\u00f1os"])}.`,
+  ()=>`${R(["Mi compa\u00f1ero","La due\u00f1a","El ni\u00f1o"])} ${R(["sue\u00f1a con","ense\u00f1a","dise\u00f1a"])} ${R(["la monta\u00f1a","una casa peque\u00f1a","el ba\u00f1o nuevo","Espa\u00f1a"])}.`,
+  ()=>`${R(["La lluvia","La llama","El caballo","La estrella"])} ${R(["llega","brilla","se calla"])} ${R(["en la calle","all\u00ed","en la orilla"])}.`,
+ ])(),
+ stress:()=>R([
+  ()=>`El ${R(["m\u00e9dico","m\u00fasico","mec\u00e1nico"])} habl\u00f3 ${R(["r\u00e1pido","por tel\u00e9fono","el s\u00e1bado","en la estaci\u00f3n"])}.`,
+  ()=>`Despu\u00e9s del ${R(["s\u00e1bado","mi\u00e9rcoles","examen","desayuno"])}, ir\u00e9 a ${R(["la estaci\u00f3n","Am\u00e9rica","el caf\u00e9","M\u00e9xico"])}.`,
+  ()=>`La ${R(["pel\u00edcula rom\u00e1ntica","m\u00fasica cl\u00e1sica","reuni\u00f3n f\u00e1cil","l\u00e1mpara peque\u00f1a"])} termin\u00f3 ${R(["tarde","r\u00e1pido","el mi\u00e9rcoles"])}.`,
+  ()=>`${R(["Mi coraz\u00f3n","El avi\u00f3n","La canci\u00f3n","El cami\u00f3n"])} ${R(["lleg\u00f3","cambi\u00f3","termin\u00f3"])} ${R(["el mi\u00e9rcoles","despu\u00e9s","muy r\u00e1pido","a la estaci\u00f3n"])}.`,
+ ])(),
+};
+// clean accidental bad slots (safety)
+function genSentence(id){
+ let s=GEN[id]();let guard=0;
+ while(/no:|\.\.\./.test(s)&&guard++<5)s=GEN[id]();
+ return s;
+}
+
+const DRILLS=[
+ {id:"basics",label:"Basics",focus:"Pure vowels",tip:"Spanish vowels never change: a-e-i-o-u, short and clean."},
+ {id:"jota",label:"J / G",focus:"The throat sound",tip:"Spanish j = Arabic \u062e (kha). Trabajo = tra-ba-KHO."},
+ {id:"erre",label:"RR",focus:"The rolled r",tip:"Tap the tongue rapidly behind your top teeth. R at the start of a word also rolls."},
+ {id:"enye",label:"\u00d1 / LL",focus:"ny and y sounds",tip:"\u00f1 = n+y together (ni\u00f1a = NEE-nya). ll sounds like y (llamar = ya-MAR)."},
+ {id:"stress",label:"Stress",focus:"Word stress",tip:"Accent mark = stress that syllable. caf\u00e9 = ca-F\u00c9, r\u00e1pido = R\u00c1-pi-do."}
+];
+
+const COACH_RULES=[
+ {test:w=>/rr/.test(w)||/^r/.test(w),tip:"Rolled rr: like a strong rolled \u0631 \u2014 tongue tip vibrating behind your top teeth."},
+ {test:w=>/j|ge|gi/.test(w),tip:"Spanish j (and g before e/i) = Arabic \u062e exactly. trabajo = tra-ba-\u062eo."},
+ {test:w=>/\u00f1/.test(w),tip:"\u00f1 = \u0646 + \u064a pressed together: ni\u00f1a = NEE-nya."},
+ {test:w=>/ll/.test(w),tip:"ll sounds like \u064a: llamo = YA-mo. Don't pronounce the l's."},
+ {test:w=>/[\u00e1\u00e9\u00ed\u00f3\u00fa]/.test(w),tip:"Accent mark = stress that syllable: caf\u00e9 = ca-F\u00c9. Punch it harder."},
+ {test:w=>/h/.test(w),tip:"h is always silent: hola = OH-la."},
+ {test:w=>/qu/.test(w),tip:"qu = k sound, the u is silent: queso = KEH-so."},
+ {test:()=>true,tip:"Keep vowels pure like Arabic \u062d\u0631\u0643\u0627\u062a: a=fatha, i=kasra, u=damma."}
+];
+
+let drill=DRILLS[0],currentSentence=genSentence("basics"),rec=null,listening=false,chosenVoiceURI=null;
+let liveState=null; // {targetWords, statuses[], beeped:Set, finalText}
+const $=id=>document.getElementById(id);
+
+const norm=s=>s.toLowerCase().replace(/[\u00bf?\u00a1!.,;:]/g,"").replace(/\s+/g," ").trim();
+const strip=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+
+// ============ ACCURACY: Levenshtein-based matching ============
+function lev(a,b){
+ const m=a.length,n=b.length;if(!m)return n;if(!n)return m;
+ let prev=Array.from({length:n+1},(_,i)=>i),cur=new Array(n+1);
+ for(let i=1;i<=m;i++){cur[0]=i;
+  for(let j=1;j<=n;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
+  [prev,cur]=[cur,prev];}
+ return prev[n];
+}
+// exact / close / no — accent-sensitive first, then lenient
+function matchWord(target,heard){
+ if(target===heard)return"exact";
+ const t=strip(target),h=strip(heard);
+ if(t===h)return"close"; // right word, wrong stress/accent
+ const d=lev(t,h),tol=t.length<=4?1:2;
+ if(d<=tol)return"close";
+ return"no";
+}
+
+// ============ BEEP (Web Audio) ============
+let audioCtx=null;
+function beep(){
+ try{
+  audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type="sine";o.frequency.value=280;
+  g.gain.setValueAtTime(0.25,audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.22);
+  o.connect(g);g.connect(audioCtx.destination);
+  o.start();o.stop(audioCtx.currentTime+0.22);
+ }catch(e){}
+}
+
+// ============ VOICES ============
+function rankVoice(v){
+ let s=0;const n=v.name.toLowerCase();
+ if(!v.localService)s+=40;
+ if(/natural|neural|premium|enhanced/.test(n))s+=50;
+ if(/google/.test(n))s+=30;
+ if(/microsoft/.test(n))s+=20;
+ if(v.lang==="es-ES")s+=15;else if(v.lang.startsWith("es"))s+=10;
+ return s;
+}
+function spanishVoices(){
+ return speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith("es"))
+  .sort((a,b)=>rankVoice(b)-rankVoice(a));
+}
+function populateVoices(){
+ const voices=spanishVoices(),sel=$("voiceSel");
+ if(!voices.length){sel.innerHTML="<option>No Spanish voice found on this device</option>";return;}
+ const saved=localStorage.getItem("voiceURI");
+ chosenVoiceURI=(saved&&voices.some(v=>v.voiceURI===saved))?saved:voices[0].voiceURI;
+ sel.innerHTML=voices.map(v=>`<option value="${v.voiceURI}" ${v.voiceURI===chosenVoiceURI?"selected":""}>${v.name} (${v.lang})</option>`).join("");
+}
+function setVoice(uri){chosenVoiceURI=uri;localStorage.setItem("voiceURI",uri);speakText("Hola, as\u00ed sueno yo.",0.92);}
+speechSynthesis.onvoiceschanged=populateVoices;
+
+function speakText(text,rate){
+ const u=new SpeechSynthesisUtterance(text);
+ u.lang="es-ES";u.rate=rate;u.pitch=1;
+ const v=spanishVoices().find(v=>v.voiceURI===chosenVoiceURI)||spanishVoices()[0];
+ if(v)u.voice=v;
+ speechSynthesis.cancel();speechSynthesis.speak(u);
+}
+function speakSentence(slow){speakText(currentSentence,slow?0.55:0.92);}
+// hear only the mistaken word — tap it
+function speakWord(w){speakText(w,0.5);}
+
+// ============ RENDER ============
+function renderTabs(){
+ $("tabs").innerHTML=DRILLS.map(d=>`<button class="tab ${d.id===drill.id?'active':''}" onclick="pick('${d.id}')">${d.label}</button>`).join("");
+}
+function renderSentence(statuses){
+ const words=currentSentence.split(" ");
+ $("sentence").innerHTML=words.map((w,i)=>{
+  const st=statuses?statuses[i]:null;
+  const cls=st==="exact"?"w-exact":st==="close"?"w-close":st==="miss"?"w-miss":st==="current"?"w-current":"";
+  const clickable=st==="close"||st==="miss";
+  return `<span class="word ${cls} ${clickable?'clickable':''}" ${clickable?`onclick="speakWord('${norm(w).replace(/'/g,"")}')"`:""}>${w}</span>`;
+ }).join("");
+ $("tapHint").style.display=statuses&&statuses.some(s=>s==="close"||s==="miss")?"block":"none";
+}
+function render(){
+ renderTabs();
+ $("tip").innerHTML=`<b>${drill.focus}</b> ${drill.tip}`;
+ renderSentence(null);
+ $("result").style.display="none";$("warn").style.display="none";
+ $("foot").textContent="Unlimited sentences \u00b7 green = exact \u00b7 yellow = close \u00b7 red = missed \u00b7 tap colored words to hear them";
+}
+function pick(id){drill=DRILLS.find(d=>d.id===id);currentSentence=genSentence(id);render();}
+function next(){currentSentence=genSentence(drill.id);render();}
+
+// ============ LIVE ALIGNMENT + BEEP ============
+// Greedy alignment of heard words to target words, lookahead 2.
+function align(targetWords,heardWords){
+ const statuses=new Array(targetWords.length).fill(null);
+ let p=0;
+ for(const hw of heardWords){
+  if(p>=targetWords.length)break;
+  const m0=matchWord(targetWords[p],hw);
+  if(m0!=="no"){statuses[p]=m0;p++;continue;}
+  // maybe the speaker skipped/mangled a word: look ahead
+  let jumped=false;
+  for(let k=1;k<=2&&p+k<targetWords.length;k++){
+   if(matchWord(targetWords[p+k],hw)!=="no"){
+    for(let j=0;j<k;j++)statuses[p+j]="miss";
+    statuses[p+k]=matchWord(targetWords[p+k],hw);p+=k+1;jumped=true;break;}
+  }
+  if(!jumped){statuses[p]="miss";p++;}
+ }
+ return{statuses,pointer:p};
+}
+
+function toggleMic(){
+ if(listening){rec&&rec.stop();return;}
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){showWarn("Speech recognition needs Chrome or Safari.");return;}
+ $("result").style.display="none";$("warn").style.display="none";
+ renderSentence(null);
+ const targetWords=norm(currentSentence).split(" ");
+ liveState={targetWords,beeped:new Set(),finalText:""};
+
+ rec=new SR();rec.lang="es-ES";rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=5;
+ rec.onstart=()=>{listening=true;$("micBtn").textContent="\u25cf Listening\u2026 tap to stop";$("micBtn").classList.add("live");};
+ rec.onend=()=>{
+  listening=false;$("micBtn").innerHTML="\u{1F3A4} Speak";$("micBtn").classList.remove("live");
+  if(liveState&&liveState.finalText)finalScore();
+ };
+ rec.onerror=e=>{showWarn(e.error==="not-allowed"?"Microphone blocked. Allow mic access and try again.":e.error==="no-speech"?"Didn't catch anything. Speak louder, closer to the mic.":"Recognition error: "+e.error);};
+
+ rec.onresult=e=>{
+  let finalT="",interimT="";
+  for(let i=0;i<e.results.length;i++){
+   if(e.results[i].isFinal)finalT+=e.results[i][0].transcript+" ";
+   else interimT+=e.results[i][0].transcript+" ";
+  }
+  liveState.finalText=finalT.trim();
+  const live=$("beepToggle").checked;
+  // during interim, drop the last (still-forming) word to avoid false beeps
+  let heardWords=norm((finalT+" "+interimT)).split(" ").filter(Boolean);
+  const hasInterim=interimT.trim().length>0;
+  const evalWords=hasInterim?heardWords.slice(0,-1):heardWords;
+  const {statuses,pointer}=align(liveState.targetWords,evalWords);
+  // beep on newly-confirmed misses
+  if(live){
+   statuses.forEach((s,i)=>{
+    if(s==="miss"&&!liveState.beeped.has(i)){liveState.beeped.add(i);beep();}
+   });
+  }
+  // live coloring + highlight the word they should be on
+  const display=statuses.slice();
+  if(pointer<display.length&&listening)display[pointer]=display[pointer]||"current";
+  renderSentence(display);
+  // auto-stop when the whole sentence has been evaluated
+  if(pointer>=liveState.targetWords.length)rec.stop();
+ };
+ rec.start();
+}
+function showWarn(msg){$("warn").textContent=msg;$("warn").style.display="block";}
+
+function finalScore(){
+ const heardWords=norm(liveState.finalText).split(" ").filter(Boolean);
+ const {statuses}=align(liveState.targetWords,heardWords);
+ for(let i=0;i<statuses.length;i++)if(!statuses[i])statuses[i]="miss";
+ renderSentence(statuses);
+ const exact=statuses.filter(s=>s==="exact").length,close=statuses.filter(s=>s==="close").length;
+ const score=Math.round((exact+0.5*close)/statuses.length*100);
+ $("scoreBig").innerHTML=score+"<span>%</span>";
+ $("scoreBig").style.color=score>=85?"#2C5E2E":score>=60?"#7A5A12":"#8C2F1B";
+ $("heardText").textContent="\u201c"+liveState.finalText+"\u201d";
+ $("perfect").style.display=score===100?"block":"none";
+ const words=currentSentence.split(" ");
+ const problems=words.filter((w,i)=>statuses[i]!=="exact").map(w=>norm(w));
+ const tips=[];
+ for(const w of problems){for(const r of COACH_RULES){if(r.test(w)&&!tips.includes(r.tip)){tips.push(r.tip);break;}}}
+ $("coach").innerHTML=tips.slice(0,3).map(t=>`<li>${t}</li>`).join("");
+ $("result").style.display="block";
+}
+
+render();
+populateVoices();
+</script>
+</body>
+</html>
