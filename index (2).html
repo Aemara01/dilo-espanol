@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Say It Out Loud — Spanish Pronunciation Trainer</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bitter:wght@500;700;900&family=Inter:wght@400;500;600;700&display=swap');
+*{box-sizing:border-box}
+body{font-family:'Inter',sans-serif;max-width:560px;margin:0 auto;padding:28px 18px 60px;color:#25231F;background:#FFF}
+.eyebrow{font-size:11px;letter-spacing:.18em;font-weight:600;color:#B4552D}
+h1{font-family:'Bitter',serif;font-weight:900;font-size:34px;margin:6px 0 22px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tab{border:1.5px solid #D8D2C8;background:transparent;border-radius:999px;padding:7px 14px;font-size:13.5px;font-weight:600;cursor:pointer;color:#5A554C;font-family:inherit}
+.tab.active{background:#25231F;color:#FFF;border-color:#25231F}
+.tip{font-size:13.5px;color:#5A554C;line-height:1.5;margin-bottom:16px}
+.tip b{color:#25231F;margin-right:6px}
+.card{border:1.5px solid #E4DED4;border-radius:16px;padding:26px 20px;background:#FDFCFA;box-shadow:0 2px 10px rgba(37,35,31,.05)}
+.sentence{font-family:'Bitter',serif;font-size:26px;font-weight:700;line-height:1.55;display:flex;flex-wrap:wrap;gap:4px 8px;margin-bottom:6px;position:relative}
+.translation{font-size:14px;font-style:italic;color:#7A7468;margin-bottom:8px;line-height:1.45}
+.word{padding:1px 5px;border-radius:6px;transition:background .15s;cursor:pointer}
+.w-exact{background:#DCEFDB;color:#2C5E2E}
+.w-close{background:#FBEFD3;color:#7A5A12}
+.w-miss{background:#F7DAD3;color:#8C2F1B;text-decoration:underline wavy}
+.w-current{outline:2px solid #B4552D;outline-offset:1px}
+.tapHint{font-size:12px;color:#98917F;margin-bottom:14px}
+#tooltip{position:fixed;background:#25231F;color:#FFF;font-family:'Inter',sans-serif;font-size:12.5px;font-weight:500;padding:6px 10px;border-radius:8px;pointer-events:none;z-index:10;display:none;max-width:220px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.ghost{border:1.5px solid #D8D2C8;background:#FFF;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
+.mic{border:none;background:#B4552D;color:#FFF;border-radius:10px;padding:12px 20px;font-size:15px;font-weight:700;cursor:pointer;flex:1;min-width:150px;font-family:inherit}
+.mic.live{background:#8C2F1B;animation:pulse 1.4s infinite}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.03);opacity:.75}}
+.voiceRow{margin-top:14px;display:flex;align-items:center;gap:8px;font-size:12.5px;color:#5A554C}
+.voiceRow select{flex:1;font-family:inherit;font-size:13px;padding:7px 8px;border:1.5px solid #D8D2C8;border-radius:8px;background:#FFF;color:#25231F;max-width:100%}
+.toggleRow{margin-top:10px;display:flex;align-items:center;gap:8px;font-size:13px;color:#5A554C}
+.warn{margin-top:12px;background:#FBEFD3;color:#7A5A12;border-radius:10px;padding:10px 14px;font-size:13.5px}
+.result{margin-top:16px;border:1.5px solid #E4DED4;border-radius:16px;padding:18px 20px;background:#FFF;display:none}
+.scoreRow{display:flex;gap:18px;align-items:center}
+.scoreBig{font-family:'Bitter',serif;font-size:44px;font-weight:900;line-height:1}
+.scoreBig span{font-size:20px;font-weight:700}
+.heard{font-size:14.5px;line-height:1.45;font-style:italic;color:#3B382F}
+.heardLabel{font-size:10.5px;letter-spacing:.14em;font-weight:700;color:#98917F;font-style:normal;margin-bottom:2px}
+.perfect{margin-top:12px;font-weight:700;color:#2C5E2E;font-size:15px}
+.coach{margin:14px 0 0;padding-left:18px}
+.coach li{font-size:14px;line-height:1.55;margin-bottom:8px}
+.afterRow{display:flex;gap:10px;margin-top:16px}
+.next{border:none;background:#25231F;color:#FFF;border-radius:10px;padding:10px 18px;font-size:14px;font-weight:700;cursor:pointer;margin-left:auto;font-family:inherit}
+footer{margin-top:18px;font-size:12.5px;color:#98917F;text-align:center}
+button:focus-visible,select:focus-visible{outline:3px solid #B4552D;outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="eyebrow">SPANISH PRONUNCIATION TRAINER</div>
+<h1>Say it out loud.</h1>
+<div class="tabs" id="tabs"></div>
+<div class="tip" id="tip"></div>
+<div class="card">
+  <div class="sentence" id="sentence"></div>
+  <div class="translation" id="translation"></div>
+  <div class="tapHint">Tap any word to hear it slowly \u00b7 hover or tap for its English meaning.</div>
+  <div class="controls">
+    <button class="ghost" onclick="speakSentence(false)">&#9654; Listen</button>
+    <button class="ghost" onclick="speakSentence(true)">&#128034; Slow</button>
+    <button class="mic" id="micBtn" onclick="toggleMic()">&#127908; Speak</button>
+  </div>
+  <div class="voiceRow">
+    <span>Voice:</span>
+    <select id="voiceSel" onchange="setVoice(this.value)"></select>
+  </div>
+  <div class="toggleRow">
+    <input type="checkbox" id="beepToggle" checked>
+    <label for="beepToggle">Live mode: beep the moment a word sounds wrong</label>
+  </div>
+</div>
+<div class="warn" id="warn" style="display:none"></div>
+<div class="result" id="result">
+  <div class="scoreRow">
+    <div class="scoreBig" id="scoreBig"></div>
+    <div class="heard"><div class="heardLabel">WHAT I HEARD</div><span id="heardText"></span></div>
+  </div>
+  <div class="perfect" id="perfect" style="display:none">Perfect! Every word landed.</div>
+  <ul class="coach" id="coach"></ul>
+  <div class="afterRow">
+    <button class="ghost" onclick="toggleMic()">&#8634; Try again</button>
+    <button class="next" onclick="next()">New sentence &#8594;</button>
+  </div>
+</div>
+<footer id="foot"></footer>
+<div id="tooltip"></div>
+
+<script>
+// ============ UNLIMITED BILINGUAL SENTENCE GENERATOR ============
+// Every slot is an [spanish, english] pair, so each sentence carries its translation.
+const P=a=>a[Math.floor(Math.random()*a.length)];
+const NAMES=[["Ahmed","Ahmed"],["Omar","Omar"],["Karim","Karim"],["Laila","Laila"],["Nadia","Nadia"]];
+const GEN={
+ basics:()=>P([
+  ()=>{const n=P(NAMES),p=P([["Alejandr\u00eda","Alexandria"],["Madrid","Madrid"],["una casa bonita","a pretty house"],["la ciudad","the city"],["el centro","the city center"]]);
+   return{es:`Me llamo ${n[0]} y vivo en ${p[0]}.`,en:`My name is ${n[1]} and I live in ${p[1]}.`};},
+  ()=>{const f=P([["un caf\u00e9 con leche","a coffee with milk"],["un vaso de agua","a glass of water"],["una sopa caliente","a hot soup"],["un pan con queso","bread with cheese"],["un helado de fresa","a strawberry ice cream"]]);
+   return{es:`Quiero ${f[0]}, por favor.`,en:`I want ${f[1]}, please.`};},
+  ()=>{const t=P([["Hoy","Today"],["Ahora","Right now"],["Esta tarde","This afternoon"],["Esta noche","Tonight"]]),p=P([["la casa","the house"],["la playa","the beach"],["la escuela","school"],["la tienda","the store"],["la oficina","the office"]]);
+   return{es:`${t[0]} voy a ${p[0]}.`,en:`${t[1]} I'm going to ${p[1]}.`};},
+  ()=>{const r=P([["amigo","friend"],["hermano","brother"],["padre","father"],["primo","cousin"]]),f=P([["pan","bread"],["queso","cheese"],["pescado","fish"],["arroz","rice"],["fruta","fruit"]]);
+   return{es:`Mi ${r[0]} come ${f[0]} todos los d\u00edas.`,en:`My ${r[1]} eats ${f[1]} every day.`};},
+ ])(),
+ jota:()=>P([
+  ()=>{const s=P([["El joven","The young man"],["Mi jefe","My boss"],["Jorge","Jorge"],["Julia","Julia"]]),p=P([["el jard\u00edn","the garden"],["junio","June"],["Jap\u00f3n","Japan"],["la granja","the farm"],["el garaje","the garage"]]);
+   return{es:`${s[0]} trabaja en ${p[0]}.`,en:`${s[1]} works in ${p[1]}.`};},
+  ()=>{const s=P([["La gente","The people"],["Mi hija","My daughter"],["El viejo","The old man"],["Juan","Juan"]]),w=P([["los jueves","on Thursdays"],["en julio","in July"],["junto al lago","by the lake"],["bajo el sol","under the sun"]]);
+   return{es:`${s[0]} juega ${w[0]}.`,en:`${s[1]} plays ${w[1]}.`};},
+  ()=>{const t=P([["jam\u00f3n","ham"],["jugo","juice"],["juego","game"],["dibujo","drawing"],["reloj","clock"]]),p=P([["es muy caro","is very expensive"],["est\u00e1 aqu\u00ed","is here"],["es de Jorge","belongs to Jorge"]]);
+   return{es:`El ${t[0]} ${p[0]}.`,en:`The ${t[1]} ${p[1]}.`};},
+  ()=>{const a=P([["Jam\u00e1s","I never"],["Generalmente","I usually"],["Hoy","Today I"]]),v=P([["dejo","leave"],["escojo","choose"],["elijo","pick"],["manejo","handle"]]),o=P([["el trabajo","the work"],["las tijeras","the scissors"],["la caja roja","the red box"],["el equipaje","the luggage"]]);
+   return{es:`${a[0]} ${v[0]} ${o[0]}.`,en:`${a[1]} ${v[1]} ${o[1]}.`};},
+ ])(),
+ erre:()=>P([
+  ()=>{const an=P([["perro","dog"],["zorro","fox"],["burro","donkey"],["gorri\u00f3n","sparrow"]]),ac=P([["corre","runs"],["recorre el barrio","roams the neighborhood"],["arrastra la correa","drags the leash"]]),w=P([["r\u00e1pido","fast"],["por la tierra","on the ground"],["en la sierra","in the mountains"],["hacia el cerro","toward the hill"]]);
+   return{es:`El ${an[0]} ${ac[0]} ${w[0]}.`,en:`The ${an[1]} ${ac[1]} ${w[1]}.`};},
+  ()=>{const n=P([["Roberto","Roberto"],["Rosa","Rosa"],["Ram\u00f3n","Ram\u00f3n"],["Ra\u00fal","Ra\u00fal"]]),d=P([["cierra la puerta","closes the door"],["arregla el carro","fixes the car"],["recoge la ropa","picks up the clothes"],["corre por la carretera","runs along the highway"]]);
+   return{es:`${n[0]} ${d[0]}.`,en:`${n[1]} ${d[1]}.`};},
+  ()=>{const t=P([["ferrocarril","railway"],["carro rojo","red car"],["terrible perro","terrible dog"],["arroz con verduras","rice with vegetables"]]),p=P([["llega r\u00e1pido","arrives quickly"],["est\u00e1 en la torre","is in the tower"],["recorre el territorio","crosses the territory"],["es de la rana","belongs to the frog"]]);
+   return{es:`El ${t[0]} ${p[0]}.`,en:`The ${t[1]} ${p[1]}.`};},
+ ])(),
+ enye:()=>P([
+  ()=>{const s=P([["La ni\u00f1a peque\u00f1a","The little girl"],["El ni\u00f1o","The boy"],["La se\u00f1ora","The lady"],["El se\u00f1or","The gentleman"]]),v=P([["llora","cries"],["llega","arrives"],["llama","calls"],["lleva la llave","carries the key"]]),w=P([["en la ma\u00f1ana","in the morning"],["ma\u00f1ana","tomorrow"],["cada a\u00f1o","every year"],["en oto\u00f1o","in autumn"]]);
+   return{es:`${s[0]} ${v[0]} ${w[0]}.`,en:`${s[1]} ${v[1]} ${w[1]}.`};},
+  ()=>{const y=P([["a\u00f1os","years"],["muchos a\u00f1os","many years"],["veinte a\u00f1os","twenty years"]]);
+   return{es:`Me llamo as\u00ed desde hace ${y[0]}.`,en:`I've had this name for ${y[1]}.`};},
+  ()=>{const s=P([["Mi compa\u00f1ero","My colleague"],["La due\u00f1a","The owner"],["El ni\u00f1o","The boy"]]),v=P([["sue\u00f1a con","dreams of"],["ense\u00f1a","shows"],["dise\u00f1a","designs"]]),o=P([["la monta\u00f1a","the mountain"],["una casa peque\u00f1a","a small house"],["el ba\u00f1o nuevo","the new bathroom"],["la caba\u00f1a","the cabin"]]);
+   return{es:`${s[0]} ${v[0]} ${o[0]}.`,en:`${s[1]} ${v[1]} ${o[1]}.`};},
+  ()=>{const s=P([["La lluvia","The rain"],["La llama","The llama"],["El caballo","The horse"],["La estrella","The star"]]),v=P([["llega","arrives"],["brilla","shines"],["se calla","goes quiet"]]),w=P([["en la calle","in the street"],["all\u00ed","there"],["en la orilla","at the shore"]]);
+   return{es:`${s[0]} ${v[0]} ${w[0]}.`,en:`${s[1]} ${v[1]} ${w[1]}.`};},
+ ])(),
+ stress:()=>P([
+  ()=>{const s=P([["m\u00e9dico","doctor"],["m\u00fasico","musician"],["mec\u00e1nico","mechanic"]]),h=P([["r\u00e1pido","quickly"],["por tel\u00e9fono","on the phone"],["el s\u00e1bado","on Saturday"],["en la estaci\u00f3n","at the station"]]);
+   return{es:`El ${s[0]} habl\u00f3 ${h[0]}.`,en:`The ${s[1]} spoke ${h[1]}.`};},
+  ()=>{const w=P([["s\u00e1bado","Saturday"],["mi\u00e9rcoles","Wednesday"],["examen","the exam"],["desayuno","breakfast"]]),d=P([["la estaci\u00f3n","the station"],["Am\u00e9rica","America"],["el caf\u00e9","the caf\u00e9"],["M\u00e9xico","Mexico"]]);
+   return{es:`Despu\u00e9s del ${w[0]}, ir\u00e9 a ${d[0]}.`,en:`After ${w[1]}, I'll go to ${d[1]}.`};},
+  ()=>{const t=P([["pel\u00edcula rom\u00e1ntica","romantic movie"],["m\u00fasica cl\u00e1sica","classical music"],["reuni\u00f3n","meeting"],["canci\u00f3n","song"]]),w=P([["tarde","late"],["r\u00e1pido","quickly"],["el mi\u00e9rcoles","on Wednesday"]]);
+   return{es:`La ${t[0]} termin\u00f3 ${w[0]}.`,en:`The ${t[1]} ended ${w[1]}.`};},
+  ()=>{const s=P([["Mi coraz\u00f3n","My heart"],["El avi\u00f3n","The airplane"],["La canci\u00f3n","The song"],["El cami\u00f3n","The truck"]]),v=P([["lleg\u00f3","arrived"],["cambi\u00f3","changed"],["termin\u00f3","stopped"]]),w=P([["el mi\u00e9rcoles","on Wednesday"],["despu\u00e9s","afterwards"],["muy r\u00e1pido","very quickly"]]);
+   return{es:`${s[0]} ${v[0]} ${w[0]}.`,en:`${s[1]} ${v[1]} ${w[1]}.`};},
+ ])(),
+};
+function genSentence(id){return GEN[id]();}
+
+// ============ WORD DICTIONARY (hover/tap tooltips, always English) ============
+const DICT={
+"me":"me / myself","llamo":"I call (me llamo = my name is)","y":"and","vivo":"I live","en":"in","una":"a (fem.)","un":"a (masc.)","casa":"house","bonita":"pretty","la":"the (fem.)","el":"the (masc.)","ciudad":"city","centro":"center / downtown","quiero":"I want","caf\u00e9":"coffee","con":"with","leche":"milk","vaso":"glass","de":"of / from","agua":"water","sopa":"soup","caliente":"hot","pan":"bread","queso":"cheese","helado":"ice cream","fresa":"strawberry","por":"for / by / along","favor":"favor (por favor = please)","hoy":"today","ahora":"now","esta":"this (fem.)","tarde":"afternoon / late","noche":"night","voy":"I go / I'm going","a":"to","playa":"beach","escuela":"school","tienda":"shop / store","oficina":"office","mi":"my","amigo":"friend","hermano":"brother","padre":"father","primo":"cousin","come":"eats","pescado":"fish","arroz":"rice","fruta":"fruit","todos":"all / every","los":"the (masc. plural)","d\u00edas":"days","madrid":"Madrid","alejandr\u00eda":"Alexandria",
+"joven":"young person","jefe":"boss","trabaja":"works","jard\u00edn":"garden","junio":"June","jap\u00f3n":"Japan","granja":"farm","garaje":"garage","gente":"people","hija":"daughter","viejo":"old man","juega":"plays","jueves":"Thursday","julio":"July","junto":"next to / together","al":"to the","del":"of the / after the","lago":"lake","bajo":"under","sol":"sun","jam\u00f3n":"ham","jugo":"juice","juego":"game","dibujo":"drawing","reloj":"clock / watch","es":"is","muy":"very","caro":"expensive","est\u00e1":"is (location/state)","aqu\u00ed":"here","jam\u00e1s":"never","generalmente":"generally / usually","dejo":"I leave / quit","escojo":"I choose","elijo":"I pick","manejo":"I drive / handle","trabajo":"work / job","las":"the (fem. plural)","tijeras":"scissors","caja":"box","roja":"red (fem.)","equipaje":"luggage",
+"perro":"dog","zorro":"fox","burro":"donkey","gorri\u00f3n":"sparrow","corre":"runs","recorre":"travels through / roams","barrio":"neighborhood","arrastra":"drags","correa":"leash","r\u00e1pido":"fast / quickly","tierra":"earth / ground","sierra":"mountain range","hacia":"toward","cerro":"hill","cierra":"closes","puerta":"door","arregla":"fixes","carro":"car","recoge":"picks up","ropa":"clothes","carretera":"highway","ferrocarril":"railway","rojo":"red","terrible":"terrible","verduras":"vegetables","llega":"arrives","torre":"tower","territorio":"territory","rana":"frog",
+"ni\u00f1a":"girl","peque\u00f1a":"small (fem.)","ni\u00f1o":"boy","se\u00f1ora":"lady / Mrs.","se\u00f1or":"gentleman / Mr.","llora":"cries","llama":"calls / flame / llama","lleva":"carries","llave":"key","ma\u00f1ana":"morning / tomorrow","cada":"each / every","a\u00f1o":"year","oto\u00f1o":"autumn","as\u00ed":"like this / so","desde":"since / from","hace":"ago / makes","a\u00f1os":"years","muchos":"many","veinte":"twenty","compa\u00f1ero":"companion / colleague","due\u00f1a":"owner (fem.)","sue\u00f1a":"dreams","ense\u00f1a":"teaches / shows","dise\u00f1a":"designs","monta\u00f1a":"mountain","ba\u00f1o":"bathroom","nuevo":"new","caba\u00f1a":"cabin","lluvia":"rain","caballo":"horse","estrella":"star","brilla":"shines","se":"itself / herself / himself","calla":"goes quiet","calle":"street","all\u00ed":"there","orilla":"shore / edge",
+"m\u00e9dico":"doctor","m\u00fasico":"musician","mec\u00e1nico":"mechanic","habl\u00f3":"spoke","tel\u00e9fono":"telephone","s\u00e1bado":"Saturday","estaci\u00f3n":"station / season","despu\u00e9s":"after / afterwards","mi\u00e9rcoles":"Wednesday","examen":"exam","desayuno":"breakfast","ir\u00e9":"I will go","am\u00e9rica":"America","m\u00e9xico":"Mexico","pel\u00edcula":"movie","rom\u00e1ntica":"romantic (fem.)","m\u00fasica":"music","cl\u00e1sica":"classical (fem.)","reuni\u00f3n":"meeting","l\u00e1mpara":"lamp","f\u00e1cil":"easy","termin\u00f3":"ended / stopped","coraz\u00f3n":"heart","avi\u00f3n":"airplane","canci\u00f3n":"song","cami\u00f3n":"truck","lleg\u00f3":"arrived","cambi\u00f3":"changed",
+"ahmed":"(a name)","omar":"(a name)","karim":"(a name)","laila":"(a name)","nadia":"(a name)","jorge":"(a name)","julia":"(a name)","juan":"(a name)","roberto":"(a name)","rosa":"(a name)","ram\u00f3n":"(a name)","ra\u00fal":"(a name)","c\u00f3mo":"how","est\u00e1s":"you are","hola":"hello","espa\u00f1a":"Spain","gusta":"pleases (me gusta = I like)","mucho":"a lot"
+};
+
+const DRILLS=[
+ {id:"basics",label:"Basics",focus:"Pure vowels",tip:"Spanish vowels never change: a-e-i-o-u, short and clean."},
+ {id:"jota",label:"J / G",focus:"The throat sound",tip:"Spanish j = the ch in Scottish 'loch' \u2014 a raspy h from the back of the throat."},
+ {id:"erre",label:"RR",focus:"The rolled r",tip:"Tap the tongue rapidly behind your top teeth, like a purring engine. R at the start of a word also rolls."},
+ {id:"enye",label:"\u00d1 / LL",focus:"ny and y sounds",tip:"\u00f1 = the ny in 'canyon' (ni\u00f1a = NEE-nya). ll sounds like the y in 'yes' (llamar = ya-MAR)."},
+ {id:"stress",label:"Stress",focus:"Word stress",tip:"Accent mark = stress that syllable. caf\u00e9 = ca-F\u00c9, r\u00e1pido = R\u00c1-pi-do."}
+];
+
+// coaching comparisons are always to English sounds
+const COACH_RULES=[
+ {test:w=>/rr/.test(w)||/^r/.test(w),tip:"Rolled rr: a rapid tongue-tip trill behind your top teeth, like a cat's purr or a revving engine \u2014 not the English r."},
+ {test:w=>/j|ge|gi/.test(w),tip:"Spanish j (and g before e/i) = the harsh ch in Scottish 'loch' or German 'Bach'. trabajo = tra-ba-KHO."},
+ {test:w=>/\u00f1/.test(w),tip:"\u00f1 = the ny in English 'canyon': ni\u00f1a = NEE-nya, not NEE-na."},
+ {test:w=>/ll/.test(w),tip:"ll = the y in English 'yes': llamo = YA-mo. Don't pronounce the l's."},
+ {test:w=>/[\u00e1\u00e9\u00ed\u00f3\u00fa]/.test(w),tip:"The accent mark shows the stressed syllable: caf\u00e9 = ca-F\u00c9, m\u00e9dico = M\u00c9-di-co. Punch it harder."},
+ {test:w=>/h/.test(w),tip:"h is always silent: hola = OH-la, like the h in English 'hour'."},
+ {test:w=>/qu/.test(w),tip:"qu = k sound, the u is silent: queso = KEH-so, like 'k' in 'kettle'."},
+ {test:()=>true,tip:"Keep vowels pure and short \u2014 ah, eh, ee, oh, oo \u2014 never gliding like English vowels do (no 'ey' or 'ow' drift)."}
+];
+
+let drill=DRILLS[0],current=genSentence("basics"),rec=null,listening=false,chosenVoiceURI=null;
+let liveState=null;
+const $=id=>document.getElementById(id);
+
+const NUMS={"1":"uno","2":"dos","3":"tres","4":"cuatro","5":"cinco","6":"seis","7":"siete","8":"ocho","9":"nueve","10":"diez","20":"veinte","30":"treinta","100":"cien"};
+const norm=s=>s.toLowerCase().replace(/[\u00bf?\u00a1!.,;:]/g,"").replace(/\s+/g," ").trim()
+ .split(" ").map(w=>NUMS[w]||w).join(" ");
+const strip=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+
+function lev(a,b){
+ const m=a.length,n=b.length;if(!m)return n;if(!n)return m;
+ let prev=Array.from({length:n+1},(_,i)=>i),cur=new Array(n+1);
+ for(let i=1;i<=m;i++){cur[0]=i;
+  for(let j=1;j<=n;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
+  [prev,cur]=[cur,prev];}
+ return prev[n];
+}
+function matchWord(target,heard){
+ if(target===heard)return"exact";
+ const t=strip(target),h=strip(heard);
+ if(t===h)return"close";
+ const d=lev(t,h),tol=t.length<=4?1:t.length<=7?2:3;
+ if(d<=tol)return"close";
+ return"no";
+}
+function align(targetWords,heardWords){
+ const statuses=new Array(targetWords.length).fill(null);
+ let p=0,i=0;
+ while(i<heardWords.length&&p<targetWords.length){
+  const hw=heardWords[i];
+  const m0=matchWord(targetWords[p],hw);
+  if(m0!=="no"){statuses[p]=m0;p++;i++;continue;}
+  if(p+1<targetWords.length&&matchWord(targetWords[p]+targetWords[p+1],hw)!=="no"){
+   statuses[p]="close";statuses[p+1]="close";p+=2;i++;continue;}
+  if(i+1<heardWords.length&&matchWord(targetWords[p],hw+heardWords[i+1])!=="no"){
+   statuses[p]="close";p++;i+=2;continue;}
+  let jumped=false;
+  for(let k=1;k<=2&&p+k<targetWords.length;k++){
+   const mk=matchWord(targetWords[p+k],hw);
+   if(mk!=="no"){for(let j=0;j<k;j++)statuses[p+j]="miss";statuses[p+k]=mk;p+=k+1;i++;jumped=true;break;}
+  }
+  if(!jumped){statuses[p]="miss";p++;i++;}
+ }
+ return{statuses,pointer:p};
+}
+const alignScore=st=>st.reduce((s,x)=>s+(x==="exact"?2:x==="close"?1:0),0);
+
+let audioCtx=null;
+function beep(){
+ try{
+  audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type="sine";o.frequency.value=280;
+  g.gain.setValueAtTime(0.25,audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.22);
+  o.connect(g);g.connect(audioCtx.destination);
+  o.start();o.stop(audioCtx.currentTime+0.22);
+ }catch(e){}
+}
+
+function rankVoice(v){
+ let s=0;const n=v.name.toLowerCase();
+ if(!v.localService)s+=40;
+ if(/natural|neural|premium|enhanced/.test(n))s+=50;
+ if(/google/.test(n))s+=30;
+ if(/microsoft/.test(n))s+=20;
+ if(v.lang==="es-ES")s+=15;else if(v.lang.startsWith("es"))s+=10;
+ return s;
+}
+function spanishVoices(){
+ return speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith("es"))
+  .sort((a,b)=>rankVoice(b)-rankVoice(a));
+}
+function populateVoices(){
+ const voices=spanishVoices(),sel=$("voiceSel");
+ if(!voices.length){sel.innerHTML="<option>No Spanish voice found on this device</option>";return;}
+ const saved=localStorage.getItem("voiceURI");
+ chosenVoiceURI=(saved&&voices.some(v=>v.voiceURI===saved))?saved:voices[0].voiceURI;
+ sel.innerHTML=voices.map(v=>`<option value="${v.voiceURI}" ${v.voiceURI===chosenVoiceURI?"selected":""}>${v.name} (${v.lang})</option>`).join("");
+}
+function setVoice(uri){chosenVoiceURI=uri;localStorage.setItem("voiceURI",uri);speakText("Hola, as\u00ed sueno yo.",0.92);}
+speechSynthesis.onvoiceschanged=populateVoices;
+
+function speakText(text,rate){
+ const u=new SpeechSynthesisUtterance(text);
+ u.lang="es-ES";u.rate=rate;u.pitch=1;
+ const v=spanishVoices().find(v=>v.voiceURI===chosenVoiceURI)||spanishVoices()[0];
+ if(v)u.voice=v;
+ speechSynthesis.cancel();speechSynthesis.speak(u);
+}
+function speakSentence(slow){speakText(current.es,slow?0.55:0.92);}
+
+function renderTabs(){
+ $("tabs").innerHTML=DRILLS.map(d=>`<button class="tab ${d.id===drill.id?'active':''}" onclick="pick('${d.id}')">${d.label}</button>`).join("");
+}
+function renderSentence(statuses){
+ const words=current.es.split(" ");
+ $("sentence").innerHTML=words.map((w,i)=>{
+  const st=statuses?statuses[i]:null;
+  const cls=st==="exact"?"w-exact":st==="close"?"w-close":st==="miss"?"w-miss":st==="current"?"w-current":"";
+  return `<span class="word ${cls}" data-w="${norm(w)}">${w}</span>`;
+ }).join("");
+ $("translation").textContent=current.en;
+}
+const tooltip=$("tooltip");
+function showTooltip(el){
+ const w=el.dataset.w,tr=DICT[w];
+ tooltip.textContent=tr?`${w} = ${tr}`:w;
+ tooltip.style.display="block";
+ const r=el.getBoundingClientRect();
+ tooltip.style.left=Math.max(8,Math.min(r.left,window.innerWidth-230))+"px";
+ tooltip.style.top=(r.top-38)+"px";
+}
+function hideTooltip(){tooltip.style.display="none";}
+$("sentence").addEventListener("mouseover",e=>{if(e.target.classList.contains("word"))showTooltip(e.target);});
+$("sentence").addEventListener("mouseout",hideTooltip);
+$("sentence").addEventListener("click",e=>{
+ const el=e.target;if(!el.classList.contains("word"))return;
+ showTooltip(el);setTimeout(hideTooltip,1800);
+ speakText(el.dataset.w,0.5); // tap ANY word to hear it slowly
+});
+
+function render(){
+ renderTabs();
+ $("tip").innerHTML=`<b>${drill.focus}</b> ${drill.tip}`;
+ renderSentence(null);
+ $("result").style.display="none";$("warn").style.display="none";
+ $("foot").textContent="Unlimited sentences \u00b7 green = exact \u00b7 yellow = close \u00b7 red = missed";
+}
+function pick(id){drill=DRILLS.find(d=>d.id===id);current=genSentence(id);render();}
+function next(){current=genSentence(drill.id);render();}
+
+function toggleMic(){
+ if(listening){rec&&rec.stop();return;}
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){showWarn("Speech recognition needs Chrome or Safari.");return;}
+ $("result").style.display="none";$("warn").style.display="none";
+ renderSentence(null);
+ const targetWords=norm(current.es).split(" ");
+ liveState={targetWords,beeped:new Set(),segments:[]};
+
+ rec=new SR();rec.lang="es-ES";rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=5;
+ rec.onstart=()=>{listening=true;$("micBtn").textContent="\u25cf Listening\u2026 tap to stop";$("micBtn").classList.add("live");};
+ rec.onend=()=>{
+  listening=false;$("micBtn").innerHTML="\u{1F3A4} Speak";$("micBtn").classList.remove("live");
+  if(liveState&&liveState.segments.length)finalScore();
+ };
+ rec.onerror=e=>{showWarn(e.error==="not-allowed"?"Microphone blocked. Allow mic access and try again.":e.error==="no-speech"?"Didn't catch anything. Speak louder, closer to the mic.":"Recognition error: "+e.error);};
+
+ rec.onresult=e=>{
+  liveState.segments=[];let interimT="";
+  for(let i=0;i<e.results.length;i++){
+   if(e.results[i].isFinal)liveState.segments.push(Array.from(e.results[i]).map(a=>a.transcript));
+   else interimT+=e.results[i][0].transcript+" ";
+  }
+  const finalTop=liveState.segments.map(s=>s[0]).join(" ");
+  let heardWords=norm(finalTop+" "+interimT).split(" ").filter(Boolean);
+  const hasInterim=interimT.trim().length>0;
+  const evalWords=hasInterim?heardWords.slice(0,-1):heardWords;
+  const {statuses,pointer}=align(liveState.targetWords,evalWords);
+  if($("beepToggle").checked){
+   statuses.forEach((s,i)=>{if(s==="miss"&&!liveState.beeped.has(i)){liveState.beeped.add(i);beep();}});
+  }
+  const display=statuses.slice();
+  if(pointer<display.length&&listening)display[pointer]=display[pointer]||"current";
+  renderSentence(display);
+  if(pointer>=liveState.targetWords.length)rec.stop();
+ };
+ rec.start();
+}
+function showWarn(msg){$("warn").textContent=msg;$("warn").style.display="block";}
+
+function bestHeard(){
+ let chosen=[];
+ for(const seg of liveState.segments){
+  let bestAlt=seg[0],bestS=-1;
+  for(const alt of seg){
+   const words=norm(chosen.join(" ")+" "+alt).split(" ").filter(Boolean);
+   const s=alignScore(align(liveState.targetWords,words).statuses);
+   if(s>bestS){bestS=s;bestAlt=alt;}
+  }
+  chosen.push(bestAlt);
+ }
+ return chosen.join(" ").trim();
+}
+function finalScore(){
+ const heardText=bestHeard();
+ const heardWords=norm(heardText).split(" ").filter(Boolean);
+ const {statuses}=align(liveState.targetWords,heardWords);
+ for(let i=0;i<statuses.length;i++)if(!statuses[i])statuses[i]="miss";
+ renderSentence(statuses);
+ const exact=statuses.filter(s=>s==="exact").length,close=statuses.filter(s=>s==="close").length;
+ const score=Math.round((exact+0.5*close)/statuses.length*100);
+ $("scoreBig").innerHTML=score+"<span>%</span>";
+ $("scoreBig").style.color=score>=85?"#2C5E2E":score>=60?"#7A5A12":"#8C2F1B";
+ $("heardText").textContent="\u201c"+heardText+"\u201d";
+ $("perfect").style.display=score===100?"block":"none";
+ const words=current.es.split(" ");
+ const problems=words.filter((w,i)=>statuses[i]!=="exact").map(w=>norm(w));
+ const tips=[];
+ for(const w of problems){for(const r of COACH_RULES){if(r.test(w)&&!tips.includes(r.tip)){tips.push(r.tip);break;}}}
+ $("coach").innerHTML=tips.slice(0,3).map(t=>`<li>${t}</li>`).join("");
+ $("result").style.display="block";
+}
+
+render();
+populateVoices();
+</script>
+</body>
+</html>
