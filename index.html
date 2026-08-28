@@ -16,14 +16,14 @@ h1{font-family:'Bitter',serif;font-weight:900;font-size:34px;margin:6px 0 22px}
 .tip{font-size:13.5px;color:#5A554C;line-height:1.5;margin-bottom:16px}
 .tip b{color:#25231F;margin-right:6px}
 .card{border:1.5px solid #E4DED4;border-radius:16px;padding:26px 20px;background:#FDFCFA;box-shadow:0 2px 10px rgba(37,35,31,.05)}
-.sentence{font-family:'Bitter',serif;font-size:26px;font-weight:700;line-height:1.55;display:flex;flex-wrap:wrap;gap:4px 8px;margin-bottom:8px}
-.word{padding:1px 5px;border-radius:6px;transition:background .15s}
-.word.clickable{cursor:pointer;border-bottom:1.5px dotted currentColor}
+.sentence{font-family:'Bitter',serif;font-size:26px;font-weight:700;line-height:1.55;display:flex;flex-wrap:wrap;gap:4px 8px;margin-bottom:8px;position:relative}
+.word{padding:1px 5px;border-radius:6px;transition:background .15s;cursor:pointer}
 .w-exact{background:#DCEFDB;color:#2C5E2E}
 .w-close{background:#FBEFD3;color:#7A5A12}
 .w-miss{background:#F7DAD3;color:#8C2F1B;text-decoration:underline wavy}
 .w-current{outline:2px solid #B4552D;outline-offset:1px}
-.tapHint{font-size:12px;color:#98917F;margin-bottom:14px;display:none}
+.tapHint{font-size:12px;color:#98917F;margin-bottom:14px}
+#tooltip{position:fixed;background:#25231F;color:#FFF;font-family:'Inter',sans-serif;font-size:12.5px;font-weight:500;padding:6px 10px;border-radius:8px;pointer-events:none;z-index:10;display:none;max-width:220px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .ghost{border:1.5px solid #D8D2C8;background:#FFF;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
 .mic{border:none;background:#B4552D;color:#FFF;border-radius:10px;padding:12px 20px;font-size:15px;font-weight:700;cursor:pointer;flex:1;min-width:150px;font-family:inherit}
@@ -55,7 +55,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #B4552D;outline-offs
 <div class="tip" id="tip"></div>
 <div class="card">
   <div class="sentence" id="sentence"></div>
-  <div class="tapHint" id="tapHint">Tap any red or yellow word to hear it slowly.</div>
+  <div class="tapHint" id="tapHint">Hover or tap any word for its English meaning \u00b7 tap red/yellow words to hear them slowly.</div>
   <div class="controls">
     <button class="ghost" onclick="speakSentence(false)">&#9654; Listen</button>
     <button class="ghost" onclick="speakSentence(true)">&#128034; Slow</button>
@@ -84,11 +84,10 @@ button:focus-visible,select:focus-visible{outline:3px solid #B4552D;outline-offs
   </div>
 </div>
 <footer id="foot"></footer>
+<div id="tooltip"></div>
 
 <script>
 // ============ UNLIMITED SENTENCE GENERATOR ============
-// Slot-based templates with gender-safe word banks. Random combinations
-// give thousands of unique, grammatical sentences per drill.
 const R=a=>a[Math.floor(Math.random()*a.length)];
 const GEN={
  basics:()=>R([
@@ -121,12 +120,17 @@ const GEN={
   ()=>`${R(["Mi coraz\u00f3n","El avi\u00f3n","La canci\u00f3n","El cami\u00f3n"])} ${R(["lleg\u00f3","cambi\u00f3","termin\u00f3"])} ${R(["el mi\u00e9rcoles","despu\u00e9s","muy r\u00e1pido","a la estaci\u00f3n"])}.`,
  ])(),
 };
-// clean accidental bad slots (safety)
-function genSentence(id){
- let s=GEN[id]();let guard=0;
- while(/no:|\.\.\./.test(s)&&guard++<5)s=GEN[id]();
- return s;
-}
+function genSentence(id){return GEN[id]();}
+
+// ============ WORD DICTIONARY (English on hover/tap) ============
+const DICT={
+"me":"me / myself","llamo":"I call (me llamo = my name is)","y":"and","vivo":"I live","en":"in","una":"a (fem.)","un":"a (masc.)","casa":"house","bonita":"pretty","la":"the (fem.)","el":"the (masc.)","ciudad":"city","centro":"center / downtown","quiero":"I want","caf\u00e9":"coffee","con":"with","leche":"milk","vaso":"glass","de":"of / from","agua":"water","sopa":"soup","caliente":"hot","pan":"bread","queso":"cheese","helado":"ice cream","fresa":"strawberry","por":"for / by","favor":"favor (por favor = please)","hoy":"today","ahora":"now","esta":"this (fem.)","tarde":"afternoon / late","noche":"night","voy":"I go / I'm going","a":"to","playa":"beach","escuela":"school","tienda":"shop / store","oficina":"office","mi":"my","amigo":"friend","hermano":"brother","padre":"father","primo":"cousin","come":"eats","pescado":"fish","arroz":"rice","fruta":"fruit","todos":"all / every","los":"the (masc. plural)","d\u00edas":"days","madrid":"Madrid","alejandr\u00eda":"Alexandria",
+"joven":"young person","jefe":"boss","trabaja":"works","jard\u00edn":"garden","junio":"June","jap\u00f3n":"Japan","granja":"farm","garaje":"garage","gente":"people","hija":"daughter","viejo":"old man","juega":"plays","jueves":"Thursday","julio":"July","junto":"next to / together","al":"to the","del":"of the","lago":"lake","bajo":"under","sol":"sun","jam\u00f3n":"ham","jugo":"juice","juego":"game","dibujo":"drawing","reloj":"clock / watch","es":"is","muy":"very","caro":"expensive","est\u00e1":"is (location/state)","aqu\u00ed":"here","gusta":"pleases (me gusta = I like)","mucho":"a lot","jam\u00e1s":"never","generalmente":"generally","dejo":"I leave / quit","escojo":"I choose","elijo":"I pick / elect","manejo":"I drive / handle","trabajo":"work / job","las":"the (fem. plural)","tijeras":"scissors","caja":"box","roja":"red (fem.)","equipaje":"luggage",
+"perro":"dog","zorro":"fox","burro":"donkey","gorri\u00f3n":"sparrow","corre":"runs","recorre":"travels through","barrio":"neighborhood","ronca":"snores","arrastra":"drags","correa":"leash","r\u00e1pido":"fast","tierra":"earth / ground","sierra":"mountain range","hacia":"toward","cerro":"hill","cierra":"closes","puerta":"door","arregla":"fixes","carro":"car","recoge":"picks up","ropa":"clothes","carretera":"highway","ferrocarril":"railway","rojo":"red","terrible":"terrible","verduras":"vegetables","llega":"arrives","torre":"tower","territorio":"territory","rana":"frog",
+"ni\u00f1a":"girl","peque\u00f1a":"small (fem.)","ni\u00f1o":"boy","se\u00f1ora":"lady / Mrs.","se\u00f1or":"gentleman / Mr.","llora":"cries","llama":"calls / flame / llama","lleva":"carries","llave":"key","ma\u00f1ana":"morning / tomorrow","cada":"each / every","a\u00f1o":"year","oto\u00f1o":"autumn","as\u00ed":"like this / so","desde":"since / from","hace":"ago / makes","a\u00f1os":"years","muchos":"many","veinte":"twenty","compa\u00f1ero":"companion / colleague","due\u00f1a":"owner (fem.)","sue\u00f1a":"dreams","ense\u00f1a":"teaches","dise\u00f1a":"designs","monta\u00f1a":"mountain","ba\u00f1o":"bathroom","nuevo":"new","espa\u00f1a":"Spain","lluvia":"rain","caballo":"horse","estrella":"star","brilla":"shines","se":"itself/herself/himself","calla":"goes quiet","calle":"street","all\u00ed":"there","orilla":"shore / edge",
+"m\u00e9dico":"doctor","m\u00fasico":"musician","mec\u00e1nico":"mechanic","habl\u00f3":"spoke","tel\u00e9fono":"telephone","s\u00e1bado":"Saturday","estaci\u00f3n":"station / season","despu\u00e9s":"after / afterwards","mi\u00e9rcoles":"Wednesday","examen":"exam","desayuno":"breakfast","ir\u00e9":"I will go","am\u00e9rica":"America","m\u00e9xico":"Mexico","pel\u00edcula":"movie","rom\u00e1ntica":"romantic (fem.)","m\u00fasica":"music","cl\u00e1sica":"classical (fem.)","reuni\u00f3n":"meeting","f\u00e1cil":"easy","l\u00e1mpara":"lamp","termin\u00f3":"ended","coraz\u00f3n":"heart","avi\u00f3n":"airplane","canci\u00f3n":"song","cami\u00f3n":"truck","lleg\u00f3":"arrived","cambi\u00f3":"changed",
+"ahmed":"(a name)","omar":"(a name)","karim":"(a name)","laila":"(a name)","nadia":"(a name)","jorge":"(a name)","julia":"(a name)","juan":"(a name)","roberto":"(a name)","rosa":"(a name)","ram\u00f3n":"(a name)","ra\u00fal":"(a name)","c\u00f3mo":"how","est\u00e1s":"you are","hola":"hello"
+};
 
 const DRILLS=[
  {id:"basics",label:"Basics",focus:"Pure vowels",tip:"Spanish vowels never change: a-e-i-o-u, short and clean."},
@@ -148,13 +152,16 @@ const COACH_RULES=[
 ];
 
 let drill=DRILLS[0],currentSentence=genSentence("basics"),rec=null,listening=false,chosenVoiceURI=null;
-let liveState=null; // {targetWords, statuses[], beeped:Set, finalText}
+let liveState=null;
 const $=id=>document.getElementById(id);
 
-const norm=s=>s.toLowerCase().replace(/[\u00bf?\u00a1!.,;:]/g,"").replace(/\s+/g," ").trim();
+// number words the recognizer often returns as digits
+const NUMS={"1":"uno","2":"dos","3":"tres","4":"cuatro","5":"cinco","6":"seis","7":"siete","8":"ocho","9":"nueve","10":"diez","20":"veinte","30":"treinta","100":"cien"};
+const norm=s=>s.toLowerCase().replace(/[\u00bf?\u00a1!.,;:]/g,"").replace(/\s+/g," ").trim()
+ .split(" ").map(w=>NUMS[w]||w).join(" ");
 const strip=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 
-// ============ ACCURACY: Levenshtein-based matching ============
+// ============ ACCURACY: Levenshtein + join/split handling ============
 function lev(a,b){
  const m=a.length,n=b.length;if(!m)return n;if(!n)return m;
  let prev=Array.from({length:n+1},(_,i)=>i),cur=new Array(n+1);
@@ -163,17 +170,42 @@ function lev(a,b){
   [prev,cur]=[cur,prev];}
  return prev[n];
 }
-// exact / close / no — accent-sensitive first, then lenient
 function matchWord(target,heard){
  if(target===heard)return"exact";
  const t=strip(target),h=strip(heard);
- if(t===h)return"close"; // right word, wrong stress/accent
- const d=lev(t,h),tol=t.length<=4?1:2;
+ if(t===h)return"close";
+ const d=lev(t,h),tol=t.length<=4?1:t.length<=7?2:3;
  if(d<=tol)return"close";
  return"no";
 }
 
-// ============ BEEP (Web Audio) ============
+// Greedy alignment: lookahead for skipped words, plus joined/split word handling.
+function align(targetWords,heardWords){
+ const statuses=new Array(targetWords.length).fill(null);
+ let p=0,i=0;
+ while(i<heardWords.length&&p<targetWords.length){
+  const hw=heardWords[i];
+  const m0=matchWord(targetWords[p],hw);
+  if(m0!=="no"){statuses[p]=m0;p++;i++;continue;}
+  // recognizer joined two target words into one? ("a la" heard as "ala")
+  if(p+1<targetWords.length&&matchWord(targetWords[p]+targetWords[p+1],hw)!=="no"){
+   statuses[p]="close";statuses[p+1]="close";p+=2;i++;continue;}
+  // recognizer split one target word into two?
+  if(i+1<heardWords.length&&matchWord(targetWords[p],hw+heardWords[i+1])!=="no"){
+   statuses[p]="close";p++;i+=2;continue;}
+  // speaker skipped a word: look ahead in target
+  let jumped=false;
+  for(let k=1;k<=2&&p+k<targetWords.length;k++){
+   const mk=matchWord(targetWords[p+k],hw);
+   if(mk!=="no"){for(let j=0;j<k;j++)statuses[p+j]="miss";statuses[p+k]=mk;p+=k+1;i++;jumped=true;break;}
+  }
+  if(!jumped){statuses[p]="miss";p++;i++;}
+ }
+ return{statuses,pointer:p};
+}
+const alignScore=st=>st.reduce((s,x)=>s+(x==="exact"?2:x==="close"?1:0),0);
+
+// ============ BEEP ============
 let audioCtx=null;
 function beep(){
  try{
@@ -219,10 +251,8 @@ function speakText(text,rate){
  speechSynthesis.cancel();speechSynthesis.speak(u);
 }
 function speakSentence(slow){speakText(currentSentence,slow?0.55:0.92);}
-// hear only the mistaken word — tap it
-function speakWord(w){speakText(w,0.5);}
 
-// ============ RENDER ============
+// ============ RENDER + TOOLTIP ============
 function renderTabs(){
  $("tabs").innerHTML=DRILLS.map(d=>`<button class="tab ${d.id===drill.id?'active':''}" onclick="pick('${d.id}')">${d.label}</button>`).join("");
 }
@@ -231,42 +261,40 @@ function renderSentence(statuses){
  $("sentence").innerHTML=words.map((w,i)=>{
   const st=statuses?statuses[i]:null;
   const cls=st==="exact"?"w-exact":st==="close"?"w-close":st==="miss"?"w-miss":st==="current"?"w-current":"";
-  const clickable=st==="close"||st==="miss";
-  return `<span class="word ${cls} ${clickable?'clickable':''}" ${clickable?`onclick="speakWord('${norm(w).replace(/'/g,"")}')"`:""}>${w}</span>`;
+  return `<span class="word ${cls}" data-w="${norm(w)}" data-st="${st||''}">${w}</span>`;
  }).join("");
- $("tapHint").style.display=statuses&&statuses.some(s=>s==="close"||s==="miss")?"block":"none";
 }
+// event delegation for hover/tap tooltips + tap-to-hear
+const tooltip=$("tooltip");
+function showTooltip(el){
+ const w=el.dataset.w,tr=DICT[w];
+ tooltip.textContent=tr?`${w} = ${tr}`:w;
+ tooltip.style.display="block";
+ const r=el.getBoundingClientRect();
+ tooltip.style.left=Math.max(8,Math.min(r.left,window.innerWidth-230))+"px";
+ tooltip.style.top=(r.top-38)+"px";
+}
+function hideTooltip(){tooltip.style.display="none";}
+$("sentence").addEventListener("mouseover",e=>{if(e.target.classList.contains("word"))showTooltip(e.target);});
+$("sentence").addEventListener("mouseout",hideTooltip);
+$("sentence").addEventListener("click",e=>{
+ const el=e.target;if(!el.classList.contains("word"))return;
+ showTooltip(el);setTimeout(hideTooltip,1800);
+ const st=el.dataset.st;
+ if(st==="close"||st==="miss")speakText(el.dataset.w,0.5); // hear only the mistaken word
+});
+
 function render(){
  renderTabs();
  $("tip").innerHTML=`<b>${drill.focus}</b> ${drill.tip}`;
  renderSentence(null);
  $("result").style.display="none";$("warn").style.display="none";
- $("foot").textContent="Unlimited sentences \u00b7 green = exact \u00b7 yellow = close \u00b7 red = missed \u00b7 tap colored words to hear them";
+ $("foot").textContent="Unlimited sentences \u00b7 green = exact \u00b7 yellow = close \u00b7 red = missed";
 }
 function pick(id){drill=DRILLS.find(d=>d.id===id);currentSentence=genSentence(id);render();}
 function next(){currentSentence=genSentence(drill.id);render();}
 
-// ============ LIVE ALIGNMENT + BEEP ============
-// Greedy alignment of heard words to target words, lookahead 2.
-function align(targetWords,heardWords){
- const statuses=new Array(targetWords.length).fill(null);
- let p=0;
- for(const hw of heardWords){
-  if(p>=targetWords.length)break;
-  const m0=matchWord(targetWords[p],hw);
-  if(m0!=="no"){statuses[p]=m0;p++;continue;}
-  // maybe the speaker skipped/mangled a word: look ahead
-  let jumped=false;
-  for(let k=1;k<=2&&p+k<targetWords.length;k++){
-   if(matchWord(targetWords[p+k],hw)!=="no"){
-    for(let j=0;j<k;j++)statuses[p+j]="miss";
-    statuses[p+k]=matchWord(targetWords[p+k],hw);p+=k+1;jumped=true;break;}
-  }
-  if(!jumped){statuses[p]="miss";p++;}
- }
- return{statuses,pointer:p};
-}
-
+// ============ LISTENING ============
 function toggleMic(){
  if(listening){rec&&rec.stop();return;}
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -274,48 +302,56 @@ function toggleMic(){
  $("result").style.display="none";$("warn").style.display="none";
  renderSentence(null);
  const targetWords=norm(currentSentence).split(" ");
- liveState={targetWords,beeped:new Set(),finalText:""};
+ liveState={targetWords,beeped:new Set(),segments:[]};
 
  rec=new SR();rec.lang="es-ES";rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=5;
  rec.onstart=()=>{listening=true;$("micBtn").textContent="\u25cf Listening\u2026 tap to stop";$("micBtn").classList.add("live");};
  rec.onend=()=>{
   listening=false;$("micBtn").innerHTML="\u{1F3A4} Speak";$("micBtn").classList.remove("live");
-  if(liveState&&liveState.finalText)finalScore();
+  if(liveState&&liveState.segments.length)finalScore();
  };
  rec.onerror=e=>{showWarn(e.error==="not-allowed"?"Microphone blocked. Allow mic access and try again.":e.error==="no-speech"?"Didn't catch anything. Speak louder, closer to the mic.":"Recognition error: "+e.error);};
 
  rec.onresult=e=>{
-  let finalT="",interimT="";
+  liveState.segments=[];let interimT="";
   for(let i=0;i<e.results.length;i++){
-   if(e.results[i].isFinal)finalT+=e.results[i][0].transcript+" ";
+   if(e.results[i].isFinal)liveState.segments.push(Array.from(e.results[i]).map(a=>a.transcript));
    else interimT+=e.results[i][0].transcript+" ";
   }
-  liveState.finalText=finalT.trim();
-  const live=$("beepToggle").checked;
-  // during interim, drop the last (still-forming) word to avoid false beeps
-  let heardWords=norm((finalT+" "+interimT)).split(" ").filter(Boolean);
+  const finalTop=liveState.segments.map(s=>s[0]).join(" ");
+  let heardWords=norm(finalTop+" "+interimT).split(" ").filter(Boolean);
   const hasInterim=interimT.trim().length>0;
   const evalWords=hasInterim?heardWords.slice(0,-1):heardWords;
   const {statuses,pointer}=align(liveState.targetWords,evalWords);
-  // beep on newly-confirmed misses
-  if(live){
-   statuses.forEach((s,i)=>{
-    if(s==="miss"&&!liveState.beeped.has(i)){liveState.beeped.add(i);beep();}
-   });
+  if($("beepToggle").checked){
+   statuses.forEach((s,i)=>{if(s==="miss"&&!liveState.beeped.has(i)){liveState.beeped.add(i);beep();}});
   }
-  // live coloring + highlight the word they should be on
   const display=statuses.slice();
   if(pointer<display.length&&listening)display[pointer]=display[pointer]||"current";
   renderSentence(display);
-  // auto-stop when the whole sentence has been evaluated
   if(pointer>=liveState.targetWords.length)rec.stop();
  };
  rec.start();
 }
 function showWarn(msg){$("warn").textContent=msg;$("warn").style.display="block";}
 
+// FINAL SCORING — tries every recognition alternative per segment, keeps the best
+function bestHeard(){
+ let chosen=[];
+ for(const seg of liveState.segments){
+  let bestAlt=seg[0],bestS=-1;
+  for(const alt of seg){
+   const words=norm(chosen.join(" ")+" "+alt).split(" ").filter(Boolean);
+   const s=alignScore(align(liveState.targetWords,words).statuses);
+   if(s>bestS){bestS=s;bestAlt=alt;}
+  }
+  chosen.push(bestAlt);
+ }
+ return chosen.join(" ").trim();
+}
 function finalScore(){
- const heardWords=norm(liveState.finalText).split(" ").filter(Boolean);
+ const heardText=bestHeard();
+ const heardWords=norm(heardText).split(" ").filter(Boolean);
  const {statuses}=align(liveState.targetWords,heardWords);
  for(let i=0;i<statuses.length;i++)if(!statuses[i])statuses[i]="miss";
  renderSentence(statuses);
@@ -323,7 +359,7 @@ function finalScore(){
  const score=Math.round((exact+0.5*close)/statuses.length*100);
  $("scoreBig").innerHTML=score+"<span>%</span>";
  $("scoreBig").style.color=score>=85?"#2C5E2E":score>=60?"#7A5A12":"#8C2F1B";
- $("heardText").textContent="\u201c"+liveState.finalText+"\u201d";
+ $("heardText").textContent="\u201c"+heardText+"\u201d";
  $("perfect").style.display=score===100?"block":"none";
  const words=currentSentence.split(" ");
  const problems=words.filter((w,i)=>statuses[i]!=="exact").map(w=>norm(w));
